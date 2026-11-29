@@ -1,25 +1,41 @@
-#Scriem un program care captureaza traficul de retea si il saveaza intr-un fisier pcap.
 from scapy.all import *
 import sys
 
-#vreau un switch case care sa contina mai multe optiuni pentru modul de capturare a pachetelor
-#daca apelam fara flaguri, sa se afiseze un meniu simplu cu toate flagurile posibili
-#apoi sa se intample ceva pentru fiecare flag in parte, de exemplu daca apelam cu -i, sa trebuiasca sa alegem interfata de retea, daca punem si -c sa punem un count si asa mai departe
-
-flag_list = ["-i", "-c", "-s", "-l"]#lista cu optiunile posibile
 network_interface = "wlp1s0"#my laptop's network interface
-save = False
-save_file = ""
-live = False
+flag_list = ["-f", "-l", "-s"]
 
+#function for printing the option menu
 def print_flag_menu():
     print("You haven't used any flags. The available flags are: ")
-    print("-i - choose the network interface")
-    print("-c - choose how many packets do you want to capture")
-    print("-s - save in a pcap file after closing the program")
+    print("-f - process traffic from a pcap file")
     print("-l - run a live capture")
+    print("-s - save in a pcap file after closing the program")
 
+#function for capturing the live traffic on the chosen network interface
+def capture_live(save, save_file, network_interface):
+    print("Press Ctr+C to stop the capture.")
+    packets = sniff(iface = network_interface, prn = lambda x: x.summary())#start the live capture
+    if save == True:
+        wrpcap(save_file, packets)
+
+#function that returns the traffic from a saved pcap file
+def get_offline_capture(input_file):
+    packets = rdpcap(input_file)
+    return packets
+
+#function for printing packets
+def print_packets(packets):
+    packets.summary()
+
+#the main function
 def main():
+
+    save = False                    #boolean that is true when the user wants to save the file and false otherwise
+    save_file = ""                  #a string that contains the name for the save file
+    input_file = ""                 #a string that holds the name for the the input file
+    live = False                    #a booleand that is true when the user wants the live traffic
+    flag_list = ["-f", "-l", "-s"]  #list with all the flags
+
     number_of_flags = len(sys.argv) - 1
     
     if number_of_flags == 0:
@@ -29,28 +45,21 @@ def main():
         #we need to search through the flag list to see what flags were chosen
         for i in range(len(sys.argv)) :
             if sys.argv[i] in flag_list:
-                match arg:
-                    case "-i":
-                        network_interface = sys.argv[i+1]
-                    case "-c":
-                        count = int(sys.argv[i+1])
+                match sys.argv[i]:
+                    case "-f":
+                        live = False
+                        input_file = sys.argv[i+1]
+                    case "-l":
+                        live = True
                     case "-s":
                         save = True
                         save_file = sys.argv[i+1]
-                    case "-l":
-                        live = True
 
-def app():
-    iface = "wlp1s0"#interfata de retea a laptopului
+        if live:#start live capture
+            network_interface = input("Choose a network interface: ")
+            capture_live(save, save_file, network_interface)
+        else:#process a pcap file
+            packets = get_offline_capture(input_file)
+            print_packets(packets)
 
-    #cerem numarul de pachete pe care vrem sa le capturam
-    count = input("Introduceti numarul de pachete pe care doriti sa le capturati: ")
-    count = int(count)
-
-    packets = sniff(iface = iface, prn = lambda x: x.summary(), count = count)
-
-    #salvam pachetele capturate intr-un fisier pcap
-
-    wrpcap("captured_packets.pcap", packets)
-
-main()
+main()  
