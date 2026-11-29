@@ -1,5 +1,6 @@
 from scapy.all import *
 import sys
+from analyze import TrafficAnalyzer
 
 network_interface = "wlp1s0"#my laptop's network interface
 flag_list = ["-f", "-l", "-s"]
@@ -15,6 +16,8 @@ def print_flag_menu():
 def capture_live(save, save_file, network_interface):
     print("Press Ctr+C to stop the capture.")
     packets = sniff(iface = network_interface, prn = lambda x: x.summary())#start the live capture
+    test_packets = TrafficAnalyzer(packets)
+    test_packets.detectSYNScans()
     if save == True:
         wrpcap(save_file, packets)
 
