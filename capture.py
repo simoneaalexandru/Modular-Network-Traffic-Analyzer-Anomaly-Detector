@@ -15,9 +15,8 @@ def print_flag_menu():
 #function for capturing the live traffic on the chosen network interface
 def capture_live(save, save_file, network_interface):
     print("Press Ctr+C to stop the capture.")
-    packets = sniff(iface = network_interface, prn = lambda x: x.summary())#start the live capture
-    test_packets = TrafficAnalyzer(packets)
-    test_packets.detectSYNScans()
+    test_packets = TrafficAnalyzer()
+    sniff(iface = network_interface, prn = test_packets.analyze, store = False)#start the live capture
     if save == True:
         wrpcap(save_file, packets)
 

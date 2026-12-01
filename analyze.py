@@ -4,36 +4,41 @@
 from scapy.all import *
 
 class TrafficAnalyzer:
-    def __init__(self, packets):
-        self.packets = packets
+    def __init__(self, verbose=False):
+        self.verbose = verbose
+        self.packets = {}
+    
+    def analyze(self, pkt):
+        if self.verbose:
+            print(pkt.summary())
+        
+        if pkt.haslayer(TCP) and pkt.haslayer(IP):
+            self.detectSYNScans(pkt)
 
-    def detectSYNScans(self):   #this function will search the packets for TCP SYN requests from the same IP address. If there are many request from the same IP address then the user will be alerted
-        print("HERE HERE HERE")    
-        count = 0
-        current_IP = ""
-        ports = []
-        first_packet_time = 0.0
-        for pkt in self.packets:
-            if pkt.hashlayer(TCP) and pkt.hashlayer(IP):
-                if pkt[TCP].flags == "S":
 
-                    if pkt[TCP].dport not in ports:     #keep track of all the ports that were requested
-                        ports.append(pkt[TCP].dport)
+    #there is a logical problem with the code, in the sense that I always check for a sequence with the same source IP address, but in SYN scans the next packet after the SYN request 
+    #is always from the target IP, which is different from the attacker's IP. That means that I never find a a sequence.
+    #to solve this problem I need to think a little bit differently on how I store the info. I can create a dictionary that stores every for every IP address the port, the TCP request and the time,
+    #exactly what I need to check. And in the begining I would always check the dictionary for a suspicious IP address.
 
-                    if count == 0:                      #if this is the first packet of the sequence we set the parameters
-                        first_packet_time = pkt.time
-                        current_IP = pkt[IP].src
-                        count+=1
-                    elif pkt[IP].src == current_IP:     #check for the IP to see if the sequence continues
-                        if count > 15:
-                            if pkt.time - first_packet_time < 5 and (len(ports) > 15):
-                                print(f"[ALERT]SYN scan detected from ip: {pkt[IP].src}[ALERT]")
 
-                        count+=1
-                    else:                               #reset everything if the sequence is interupted
-                        count = 0
-                        first_packet_time = 0.0
-                        ports = []
+    def detectSYNScans(self, pkt):   #this function will search the packets for TCP SYN requests from the same IP address. If there are many request from the same IP address then the user will be alerted
+        source_IP = pkt[IP].src
+
+        if pkt[TCP].flags != "S":
+            return
+
+        if source_IP not in self.packets or (pkt.time - self.packets[source_IP]["first_pkt_time"]) > 5:
+            self.packets[source_IP] = {"ports" : {pkt[TCP].dport}, "first_pkt_time" : pkt.time, "alerted" : False}
+        else:
+            self.packets[source_IP]["ports"].add(pkt[TCP].dport)
+            if len(self.packets[source_IP]["ports"]) >= 15 and not self.packets[source_IP]["alerted"]:
+                print(f"[ALERT] SYN scan detected at ip: {source_IP} [ALERT]")
+                self.packets[source_IP]["alerted"] = True
+                
+ 
+           
+
                         
 
 
