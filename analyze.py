@@ -9,17 +9,11 @@ class TrafficAnalyzer:
         self.packets = {}
     
     def analyze(self, pkt):
-        if self.verbose:
-            print(pkt.summary())
+        #if self.verbose:
+        print(pkt.summary())
         
         if pkt.haslayer(TCP) and pkt.haslayer(IP):
             self.detectSYNScans(pkt)
-
-
-    #there is a logical problem with the code, in the sense that I always check for a sequence with the same source IP address, but in SYN scans the next packet after the SYN request 
-    #is always from the target IP, which is different from the attacker's IP. That means that I never find a a sequence.
-    #to solve this problem I need to think a little bit differently on how I store the info. I can create a dictionary that stores every for every IP address the port, the TCP request and the time,
-    #exactly what I need to check. And in the begining I would always check the dictionary for a suspicious IP address.
 
 
     def detectSYNScans(self, pkt):   #this function will search the packets for TCP SYN requests from the same IP address. If there are many request from the same IP address then the user will be alerted
@@ -35,7 +29,10 @@ class TrafficAnalyzer:
             if len(self.packets[source_IP]["ports"]) >= 15 and not self.packets[source_IP]["alerted"]:
                 print(f"[ALERT] SYN scan detected at ip: {source_IP} [ALERT]")
                 self.packets[source_IP]["alerted"] = True
-                
+
+    #def detectARPSpoofing(self, pkt): #this function will search the ARP requests for unexpected changes in the MAC addresses of the networks IP addresses.
+        
+
  
            
 
